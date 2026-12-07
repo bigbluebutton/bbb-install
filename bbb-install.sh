@@ -299,6 +299,9 @@ main() {
 
   if [ "$SKIP_UFW" != true ]; then
     check_ssh_port
+    check_firewalld
+  else
+    warn_if_apply_config_enables_ufw
   fi
 
   if [ "$DISTRO" != "noble" ]; then
@@ -592,6 +595,29 @@ check_ssh_port() {
   ssh_ports=$(sshd -T 2>/dev/null | awk '$1 == "port" { print $2 }')
   if [ -n "$ssh_ports" ] && ! grep -qx 22 <<< "$ssh_ports"; then
     err "Detected sshd not listening to standard port 22 -- unable to install default UFW firewall rules. Pass -W to skip the firewall."
+  fi
+}
+
+# bbb-conf runs apply-config.sh on every restart, so an enableUFWRules call keeps installing and enabling UFW
+apply_config_enables_ufw() {
+  grep -qE '^[^#]*\benableUFWRules\b' /etc/bigbluebutton/bbb-conf/apply-config.sh 2> /dev/null
+}
+
+check_firewalld() {
+  if ! systemctl is-active --quiet firewalld; then return 0; fi
+
+  if apply_config_enables_ufw; then
+    err "Detected firewalld running, but /etc/bigbluebutton/bbb-conf/apply-config.sh calls enableUFWRules, which would run UFW alongside it. Remove that line (enableFirewalldRules opens the same ports with firewalld) and run the script again."
+  fi
+
+  if [ ! -f /etc/bigbluebutton/bbb-conf/apply-config.sh ]; then
+    err "Detected firewalld running -- the default UFW firewall would run alongside it. Pass -W to skip UFW (enableFirewalldRules in apply-config.sh opens the same ports with firewalld)."
+  fi
+}
+
+warn_if_apply_config_enables_ufw() {
+  if apply_config_enables_ufw; then
+    say "WARNING: -W skips the UFW setup, but /etc/bigbluebutton/bbb-conf/apply-config.sh still calls enableUFWRules, so bbb-conf keeps installing and enabling UFW. Remove that line to stop it." >&2
   fi
 }
 
