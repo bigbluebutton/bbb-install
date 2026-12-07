@@ -53,7 +53,7 @@ If your server is behind an external firewall (AWS security group, Azure NSG, GC
 
 Amazon EC2 users should also assign an [Elastic IP](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html) so the server's address is stable across reboots.
 
-Even with an external firewall in place, the script installs UFW on the BigBlueButton host itself — defense in depth. The default rules allow SSH only on port 22, so the script stops if sshd listens on another port. Pass `-W` to skip UFW and manage the host firewall yourself.
+Even with an external firewall in place, the script installs UFW on the BigBlueButton host itself — defense in depth. The default rules allow SSH only on port 22, so the script stops if sshd listens on another port. It also stops if firewalld is running, so the two firewalls do not run side by side. Pass `-W` to skip UFW and manage the host firewall yourself. `-W` does not change an existing `/etc/bigbluebutton/bbb-conf/apply-config.sh`: if an earlier run left `enableUFWRules` in it, `bbb-conf` keeps enabling UFW, and the script warns about it.
 
 <details>
 <summary>Screenshots: Azure and GCE firewall rules</summary>
