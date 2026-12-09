@@ -335,9 +335,9 @@ main() {
 
   if [ -f /usr/share/bbb-web/WEB-INF/classes/bigbluebutton.properties ]; then
     SERVLET_DIR=/usr/share/bbb-web
+  else
+    err "bbb-web is not installed: /usr/share/bbb-web/WEB-INF/classes/bigbluebutton.properties is missing"
   fi
-
-  while [ ! -f "$SERVLET_DIR/WEB-INF/classes/bigbluebutton.properties" ]; do sleep 1; echo -n '.'; done
 
   check_cap_sys_nice
   check_nat
@@ -697,7 +697,7 @@ need_pkg() {
   fi
 
   if ! dpkg -s "${@}" >/dev/null 2>&1; then
-    LC_CTYPE=C.UTF-8 apt-get install -yq "${@}"
+    LC_CTYPE=C.UTF-8 apt-get install -yq "${@}" || err "Failed to install $*"
   fi
   while fuser /var/lib/dpkg/lock >/dev/null 2>&1; do echo "Sleeping for 1 second because of dpkg/lock is in use"; sleep 1; done
   while lsof /var/lib/dpkg/lock-frontend >/dev/null 2>&1; do echo "Sleeping for 1 second because dpkg/lock-frontend in use"; sleep 1; done
